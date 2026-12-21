@@ -36,6 +36,24 @@ services:
       sqlserver:
         condition: service_healthy
 
+  # Pruebas unitarias: no usan la base de datos.
+  tests:
+    profiles: [tests]
+    build:
+      context: .
+      target: dev
+    working_dir: /src/tests
+    command: ["dotnet", "test"]
+    environment:
+      ArtifactsPath: /tmp/artifacts
+      # Hay dos proyectos: cada uno compila en su propia subcarpeta.
+      IncludeProjectNameInArtifactsPaths: "true"
+    volumes:
+      - ./app:/src/app:ro
+      - ./tests:/src/tests
+      - test-artifacts:/tmp/artifacts
+
 volumes:
   sqlserver-data:
   build-artifacts:
+  test-artifacts:

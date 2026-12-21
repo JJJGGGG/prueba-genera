@@ -4,7 +4,7 @@
 
 Solución a la prueba técnica de desarrollador/a .NET: corregir un procedimiento almacenado de control de asistencia y construir en .NET 8 una carga de marcaciones desde CSV. Los datos son ficticios y están en `kit/`.
 
-Estado actual: está el entorno (SQL Server y la app de consola en Docker) con un punto de entrada vacío. Faltan el procedimiento corregido y el importador.
+Estado actual: están el procedimiento corregido y el importador.
 
 ## Requisitos
 
@@ -15,8 +15,14 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 ## Supuestos
 
 - No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
+- El enunciado admite Docker como entorno, así que la solución se ejecuta solo con Docker.
 - Las marcaciones de un turno se aceptan desde 1 hora antes de su inicio hasta 1 hora después de su fin. Ambos márgenes se cambian con los parámetros `@GraciaEntradaMin` y `@GraciaSalidaMin` (en minutos). Una marcación fuera de ese rango no se considera.
 - Una salida sin entrada queda como `Ausente`.
+- El importador acepta `tipo` y el DV `k` en minúscula, y los guarda en mayúscula.
+- Se rechaza una fila que no tenga 4 columnas, o cuyo `origen` esté vacío o supere los 20 caracteres.
+- Un RUT válido tiene 7 u 8 dígitos más el DV.
+- Si una fila tiene varios errores, `rechazos.csv` los informa todos juntos.
+- Una fila con errores o duplicada se rechaza y la carga sigue. Ante un error ajeno a la fila, como perder la conexión con la base, no se inserta nada ni se escribe `rechazos.csv`: hay que volver a ejecutar.
 - Las migraciones de `db/migrations/` son la fuente de verdad. `db/sp_calcula_horas_dia.sql` es un consolidado por conveniencia.
 
 ## Comandos
@@ -27,6 +33,7 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
 |---|---|
 | Levantar SQL Server | `docker compose up -d` |
 | Ejecutar la app una vez | `docker compose run --rm app` |
+| Ejecutar las pruebas unitarias en C# | `docker compose run --rm tests` |
 | Reconstruir la imagen tras cambiar el `Dockerfile` | `docker compose build app` |
 | Detener, conservando los datos | `docker compose down` |
 | Detener y borrar la base | `docker compose down -v` |
@@ -68,12 +75,32 @@ docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/06-indices.sql'
 ```
 
+## Importador
+
+Requiere la base creada y las migraciones `01` y `06`. El índice único de la `06` es el que detecta los duplicados.
+
+```sh
+docker compose run --rm app
+```
+
+Lee `app/Assets/marcaciones.csv`, escribe `rechazos.csv` en la misma carpeta y muestra cuántas filas se leyeron, aceptaron y rechazaron. Para otro archivo, que debe estar dentro de `app/`:
+
+```sh
+docker compose run --rm app dotnet run -- Assets/otro.csv
+```
+
+## Limitaciones
+
+- Las marcaciones se guardan fila por fila. Es más lento por la latencia hacia la base, pero garantiza lo que pide el enunciado: una sola transacción y que las filas rechazadas no detengan la carga.
+
 ## Producción
 
 ```sh
 docker build -t importador:prod .
-docker run --rm importador:prod
+docker run --rm --user "$(id -u)" -e ConnectionStrings__Default -v "$PWD/datos:/datos" importador:prod /datos/marcaciones.csv
 ```
+
+La carpeta `datos/` es la que contiene el CSV y donde se escribe `rechazos.csv`.
 
 La base de datos de producción va fuera de Docker. La cadena de conexión se entrega en la variable `ConnectionStrings__Default`.
 
@@ -106,8 +133,15 @@ Por conveniencia, `db/sp_calcula_horas_dia.sql` reúne el procedimiento corregid
 4. **Uso de índices:** `CONVERT` sobre `FechaHora` impedía buscar por índice. La columna ahora se compara sin funciones.
 5. **Atraso:** llegar antes daba minutos negativos y ahora da 0. Se calcula con fecha y hora, así que sirve aunque se llegue pasada la medianoche.
 6. **Índices:** `Marcacion` solo tenía la clave primaria y se recorría completa. `06-indices.sql` crea un índice por `(TrabajadorId, FechaHora, Tipo)`, que además es `UNIQUE` para impedir marcaciones duplicadas, y otro por `TrabajadorTurno.Fecha`.
+7. **Legibilidad:** la consulta era difícil de seguir en un solo bloque. Ahora el turno del día y las marcaciones van separados con `WITH`.
 
 ## Uso de IA
+
+- **Herramienta:** Claude Code.
+- **Instrucciones que me sirvieron:** ejecutar mi plan para crear los modelos, crear los tests y ayudarme a revisar los bugs del procedimiento.
+- **Propuesta que descarté:** añadir `init.sql` al `docker-compose.yml`, porque la configuración debe servir también en producción, donde la base va fuera de Docker.
+- **Qué revisé y cambié a mano:** el procedimiento (lo separé con `WITH` para que se lea con más claridad), el código y los tests (faltaban casos y pedí agregarlos).
+- **Horas reales:** unas 4, trabajando con calma.
 
 ## Pruebas
 
@@ -117,4 +151,8 @@ Pruebas SQL del procedimiento (requieren las migraciones). Cada una carga sus pr
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -W -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/tests/test_sp_calcula_horas_dia.sql'
 ```
 
-Aún no hay pruebas unitarias en C#.
+Pruebas unitarias en C# (xUnit y Moq, en `tests/`). No usan la base de datos:
+
+```sh
+docker compose run --rm tests
+```
