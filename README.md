@@ -137,7 +137,7 @@ Por conveniencia, `db/sp_calcula_horas_dia.sql` reúne el procedimiento corregid
 ## Uso de IA
 
 - **Herramienta:** Claude Code.
-- **Instrucciones que me sirvieron:** ejecutar mi plan para crear los modelos, crear los tests y ayudarme a revisar los bugs del procedimiento.
+- **Instrucciones que me sirvieron:** ejecutar mi plan para crear los modelos, crear los tests, ayudarme a revisar los bugs del procedimiento y separarlo con `WITH` para que se lea con más claridad.
 - **Propuesta que descarté:** añadir `init.sql` al `docker-compose.yml`, porque la configuración debe servir también en producción, donde la base va fuera de Docker.
 - **Qué verifiqué a mano:** el procedimiento, el código y los tests (faltaban casos y pedí agregarlos).
 - **Horas reales:** unas 4, trabajando con calma.
