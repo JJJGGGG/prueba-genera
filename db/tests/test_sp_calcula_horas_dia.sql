@@ -26,9 +26,10 @@ BEGIN
         (1, 1, '12345678-5', N'Ana Prueba', 1), (2, 1, '9876543-3', N'Bruno Prueba', 1);
 END
 GO
-CREATE PROCEDURE #comparar @Prueba NVARCHAR(100), @Ok BIT OUTPUT AS
+CREATE PROCEDURE #comparar @Prueba NVARCHAR(100), @Ok BIT OUTPUT, @GraciaSalidaMin INT = 60 AS
 BEGIN
-    INSERT #Real EXEC dbo.sp_calcula_horas_dia @EmpresaId = 1, @Fecha = '2026-09-15';
+    INSERT #Real EXEC dbo.sp_calcula_horas_dia @EmpresaId = 1, @Fecha = '2026-09-15',
+        @GraciaSalidaMin = @GraciaSalidaMin;
 
     SET @Ok = 1;
     IF (SELECT COUNT(*) FROM #Real) <> (SELECT COUNT(*) FROM #Esperado)
@@ -252,7 +253,7 @@ EXEC #comparar N'13. Turno nocturno: llega después de medianoche', @Ok OUTPUT;
 ROLLBACK TRANSACTION;
 INSERT #Resultado VALUES (N'13. Turno nocturno: llega después de medianoche', @Ok);
 GO
--- 14. Turno diurno: sale después de medianoche
+-- 14. Turno diurno: salida fuera del margen, no se toma
 DECLARE @Ok BIT;
 BEGIN TRANSACTION;
 EXEC #preparar;
@@ -262,10 +263,10 @@ INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
     (1, '2026-09-15 08:00:00', 'E', 'TEST'),
     (1, '2026-09-16 00:30:00', 'S', 'TEST');
 INSERT #Esperado VALUES
-    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-16 00:30:00', 16.50, 0, 'Completo');
-EXEC #comparar N'14. Turno diurno: sale después de medianoche', @Ok OUTPUT;
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', NULL, 0.00, 0, 'Sin salida');
+EXEC #comparar N'14. Turno diurno: salida fuera del margen, no se toma', @Ok OUTPUT;
 ROLLBACK TRANSACTION;
-INSERT #Resultado VALUES (N'14. Turno diurno: sale después de medianoche', @Ok);
+INSERT #Resultado VALUES (N'14. Turno diurno: salida fuera del margen, no se toma', @Ok);
 GO
 -- 15. Salida sin entrada: ausente
 DECLARE @Ok BIT;
@@ -295,6 +296,21 @@ INSERT #Esperado VALUES
 EXEC #comparar N'16. Turno a las 00:00: llega antes, el día anterior (período de gracia)', @Ok OUTPUT;
 ROLLBACK TRANSACTION;
 INSERT #Resultado VALUES (N'16. Turno a las 00:00: llega antes, el día anterior (período de gracia)', @Ok);
+GO
+-- 17. Turno diurno: sale después de medianoche, con margen de salida de 8 horas
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-16 00:30:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-16 00:30:00', 16.50, 0, 'Completo');
+EXEC #comparar N'17. Turno diurno: sale después de medianoche, con margen de salida de 8 horas', @Ok OUTPUT, @GraciaSalidaMin = 480;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'17. Turno diurno: sale después de medianoche, con margen de salida de 8 horas', @Ok);
 GO
 SELECT CASE Ok WHEN 1 THEN 'OK' ELSE 'FALLA' END AS Resultado, Prueba FROM #Resultado ORDER BY Prueba;
 

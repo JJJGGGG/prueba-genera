@@ -6,21 +6,24 @@
 -- Prueba: EXEC dbo.sp_calcula_horas_dia @EmpresaId = 1, @Fecha = '2026-09-15';
 
 ALTER PROCEDURE dbo.sp_calcula_horas_dia
-    @EmpresaId INT,
-    @Fecha     DATE
+    @EmpresaId        INT,
+    @Fecha            DATE,
+    @GraciaEntradaMin INT = 60,   -- minutos antes del inicio del turno en que se aceptan marcaciones
+    @GraciaSalidaMin  INT = 60    -- minutos después del fin del turno en que se aceptan marcaciones
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Paso 1: trabajadores activos de la empresa con su turno del día.
+    -- Paso 1: trabajadores activos de la empresa con su turno del día, con fecha y hora de inicio y fin.
     WITH TurnoDelDia AS (
         SELECT
             t.TrabajadorId,
             t.Rut,
             t.Nombre,
             tu.Nombre AS Turno,
-            tu.HoraEntrada,
-            tu.CruzaMedianoche
+            DATEADD(MINUTE, DATEDIFF(MINUTE, '00:00', tu.HoraEntrada), CAST(@Fecha AS DATETIME2(0))) AS Inicio,
+            DATEADD(MINUTE, DATEDIFF(MINUTE, '00:00', tu.HoraSalida),
+                    DATEADD(DAY, CAST(tu.CruzaMedianoche AS INT), CAST(@Fecha AS DATETIME2(0)))) AS Fin
         FROM dbo.Trabajador t
         INNER JOIN dbo.TrabajadorTurno tt ON tt.TrabajadorId = t.TrabajadorId AND tt.Fecha = @Fecha
         INNER JOIN dbo.Turno tu           ON tu.TurnoId = tt.TurnoId
@@ -34,17 +37,17 @@ BEGIN
             td.Rut,
             td.Nombre,
             td.Turno,
-            td.HoraEntrada,
+            td.Inicio,
             MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS Entrada,
             MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) AS Salida
         FROM TurnoDelDia td
         -- Corrección 1: el filtro sobre Marcacion estaba en el WHERE y eliminaba a los ausentes; pasa al ON.
-        -- Corrección 2: se filtraba todo por @Fecha; en turnos que cruzan medianoche la salida es del día siguiente.
+        -- Corrección 2: se filtraba por día calendario y se mezclaban turnos; ahora cada turno tiene su ventana.
+        -- Corrección 4: CONVERT sobre m.FechaHora impedía usar un índice; la columna se compara sin funciones.
         LEFT JOIN dbo.Marcacion m ON m.TrabajadorId = td.TrabajadorId
-            AND (   (m.Tipo = 'E' AND CONVERT(VARCHAR(10), m.FechaHora, 112) = CONVERT(VARCHAR(10), @Fecha, 112))
-                 OR (m.Tipo = 'S' AND CONVERT(VARCHAR(10), m.FechaHora, 112)
-                                    = CONVERT(VARCHAR(10), DATEADD(DAY, CAST(td.CruzaMedianoche AS INT), @Fecha), 112)))
-        GROUP BY td.TrabajadorId, td.Rut, td.Nombre, td.Turno, td.HoraEntrada
+            AND m.FechaHora >= DATEADD(MINUTE, -@GraciaEntradaMin, td.Inicio)
+            AND m.FechaHora <= DATEADD(MINUTE,  @GraciaSalidaMin,  td.Fin)
+        GROUP BY td.TrabajadorId, td.Rut, td.Nombre, td.Turno, td.Inicio
     )
     -- Paso 3: valores calculados a partir de la jornada.
     SELECT
@@ -56,7 +59,8 @@ BEGIN
         Salida,
         -- Corrección 3: devolvía NULL en los retornos numéricos; el contrato pide 0.
         CAST(ISNULL(DATEDIFF(MINUTE, Entrada, Salida) / 60.0, 0) AS DECIMAL(5,2)) AS HorasTrabajadas,
-        ISNULL(DATEDIFF(MINUTE, HoraEntrada, CAST(Entrada AS TIME)), 0) AS AtrasoMin,
+        -- Corrección 5: llegar antes daba atraso negativo, y se comparaban solo las horas, sin la fecha.
+        CASE WHEN Entrada > Inicio THEN DATEDIFF(MINUTE, Inicio, Entrada) ELSE 0 END AS AtrasoMin,
         CASE
             WHEN Entrada IS NULL THEN 'Ausente'
             WHEN Salida IS NULL THEN 'Sin salida'

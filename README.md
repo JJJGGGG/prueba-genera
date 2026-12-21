@@ -15,8 +15,8 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 ## Supuestos
 
 - No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
-- Nadie llega adelantado el día anterior a un turno.
-  - Si fuera falso: dar un período de gracia antes de la hora de inicio del turno, de 1 hora y configurable por parámetro, para aceptar marcaciones de ese turno. Se resta ese período a la hora de inicio y se compara con `>=`, en vez de chequear solo el día.
+- Las marcaciones de un turno se aceptan desde 1 hora antes de su inicio hasta 1 hora después de su fin. Ambos márgenes se cambian con los parámetros `@GraciaEntradaMin` y `@GraciaSalidaMin` (en minutos). Una marcación fuera de ese rango no se considera.
+- Una salida sin entrada queda como `Ausente`.
 
 ## Comandos
 
@@ -79,8 +79,10 @@ En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
 
 1. **Ausentes:** el filtro sobre `Marcacion` estaba en el `WHERE` y eliminaba a quienes no tenían marcaciones. Ahora va en el `ON` del `LEFT JOIN`.
    La razón: el `LEFT JOIN` solo da `NULL` cuando no hay filas que cumplan el `ON`. Como hay filas y se hace el join antes del `WHERE`, el `WHERE` ve que no hay ningún `NULL` y descarta todo.
-2. **Turnos que cruzan medianoche:** todas las marcaciones se filtraban por la fecha consultada. Ahora las entradas se filtran por esa fecha y las salidas de esos turnos por el día siguiente.
+2. **Turnos que cruzan medianoche:** las marcaciones se filtraban por día calendario y se perdían o se mezclaban con las de otro turno. Ahora cada turno tiene una ventana con fecha y hora, desde su inicio hasta su fin, con los márgenes indicados en los supuestos.
 3. **Retornos `NULL`:** `HorasTrabajadas` y `AtrasoMin` devolvían `NULL` cuando faltaban marcaciones. Con `ISNULL(..., 0)` devuelven 0, como pide el contrato.
+4. **Uso de índices:** `CONVERT` sobre `FechaHora` impedía buscar por índice. La columna ahora se compara sin funciones.
+5. **Atraso:** llegar antes daba minutos negativos y ahora da 0. Se calcula con fecha y hora, así que sirve aunque se llegue pasada la medianoche.
 
 ## Uso de IA
 
