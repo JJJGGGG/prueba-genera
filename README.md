@@ -57,6 +57,9 @@ docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U
 
 # Opcional: unas 292.000 marcaciones para medir rendimiento. Falla si se repite.
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/03-opcional-volumen.sql'
+
+# Correcciones del procedimiento. Se puede repetir.
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/04-sp_calcula_horas_dia-correcciones.sql'
 ```
 
 ## Producción
