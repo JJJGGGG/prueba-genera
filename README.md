@@ -16,6 +16,7 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 
 - No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
 - Nadie llega adelantado el día anterior a un turno.
+  - Si fuera falso: dar un período de gracia antes de la hora de inicio del turno, de 1 hora y configurable por parámetro, para aceptar marcaciones de ese turno. Se resta ese período a la hora de inicio y se compara con `>=`, en vez de chequear solo el día.
 
 ## Comandos
 
