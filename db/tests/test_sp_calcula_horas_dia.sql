@@ -20,7 +20,8 @@ BEGIN
 
     INSERT dbo.Empresa (EmpresaId, Nombre) VALUES (1, N'Empresa Prueba');
     INSERT dbo.Turno (TurnoId, Nombre, HoraEntrada, HoraSalida, CruzaMedianoche) VALUES
-        (1, N'Diurno', '08:00', '17:00', 0), (2, N'Nocturno', '22:00', '06:00', 1);
+        (1, N'Diurno', '08:00', '17:00', 0), (2, N'Nocturno', '22:00', '06:00', 1),
+        (3, N'Madrugada', '00:00', '08:00', 0);
     INSERT dbo.Trabajador (TrabajadorId, EmpresaId, Rut, Nombre, Activo) VALUES
         (1, 1, '12345678-5', N'Ana Prueba', 1), (2, 1, '9876543-3', N'Bruno Prueba', 1);
 END
@@ -219,6 +220,81 @@ INSERT #Esperado VALUES
 EXEC #comparar N'11. Turno nocturno seguido de un turno diurno al día siguiente', @Ok OUTPUT;
 ROLLBACK TRANSACTION;
 INSERT #Resultado VALUES (N'11. Turno nocturno seguido de un turno diurno al día siguiente', @Ok);
+GO
+-- 12. Sin salida en diurno: no toma la salida del nocturno de la noche anterior
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-14', 2), (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-14 22:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 06:00:00', 'S', 'TEST'),
+    (1, '2026-09-15 08:00:00', 'E', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', NULL, 0.00, 0, 'Sin salida');
+EXEC #comparar N'12. Sin salida en diurno: no toma la salida del nocturno de la noche anterior', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'12. Sin salida en diurno: no toma la salida del nocturno de la noche anterior', @Ok);
+GO
+-- 13. Turno nocturno: llega después de medianoche
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 2);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-16 00:30:00', 'E', 'TEST'),
+    (1, '2026-09-16 06:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Nocturno', '2026-09-16 00:30:00', '2026-09-16 06:00:00', 5.50, 150, 'Completo');
+EXEC #comparar N'13. Turno nocturno: llega después de medianoche', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'13. Turno nocturno: llega después de medianoche', @Ok);
+GO
+-- 14. Turno diurno: sale después de medianoche
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-16 00:30:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-16 00:30:00', 16.50, 0, 'Completo');
+EXEC #comparar N'14. Turno diurno: sale después de medianoche', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'14. Turno diurno: sale después de medianoche', @Ok);
+GO
+-- 15. Salida sin entrada: ausente
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 17:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', NULL, '2026-09-15 17:00:00', 0.00, 0, 'Ausente');
+EXEC #comparar N'15. Salida sin entrada: ausente', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'15. Salida sin entrada: ausente', @Ok);
+GO
+-- 16. Turno a las 00:00: llega antes, el día anterior (período de gracia)
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 3);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-14 23:50:00', 'E', 'TEST'),
+    (1, '2026-09-15 08:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Madrugada', '2026-09-14 23:50:00', '2026-09-15 08:00:00', 8.17, 0, 'Completo');
+EXEC #comparar N'16. Turno a las 00:00: llega antes, el día anterior (período de gracia)', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'16. Turno a las 00:00: llega antes, el día anterior (período de gracia)', @Ok);
 GO
 SELECT CASE Ok WHEN 1 THEN 'OK' ELSE 'FALLA' END AS Resultado, Prueba FROM #Resultado ORDER BY Prueba;
 
