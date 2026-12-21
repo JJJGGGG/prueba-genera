@@ -14,9 +14,20 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 
 ## Supuestos
 
-- No puedo usar SQL Server 2016, así que uso SQL Server 2022 con compatibilidad 130.
+- No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
 
-## Levantar localmente
+## Comandos
+
+Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
+
+| Qué hace | Comando |
+|---|---|
+| Levantar (la app se vuelve a ejecutar al guardar cambios en `app/`) | `docker compose up --build` |
+| Ver la salida de la app | `docker compose logs -f app` |
+| Detener, conservando los datos | `docker compose down` |
+| Detener y borrar la base | `docker compose down -v` |
+
+## Setup
 
 1. Crear el archivo de entorno y escribir una clave en `MSSQL_SA_PASSWORD` (8 o más caracteres, con mayúsculas, minúsculas y números; sin `;`, `$` ni comillas):
 
@@ -24,21 +35,15 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
    cp .env.example .env
    ```
 
-2. Levantar los contenedores. La app corre con `dotnet watch` y vuelve a ejecutarse al guardar cambios en `app/`:
-
-   ```sh
-   docker compose up --build
-   ```
-
-3. En otra terminal, crear la base `PruebaGenera` en compatibilidad 130 (SQL Server 2016). Se hace una vez, y de nuevo solo si se borra el volumen:
+2. Con los contenedores levantados, crear la base `PruebaGenera` en compatibilidad 130. Se hace una vez, y de nuevo solo si se borra el volumen:
 
    ```sh
    docker compose exec -T sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$MSSQL_SA_PASSWORD"' < db/init.sql
    ```
 
-La clave queda guardada en el volumen al crearlo. Para cambiarla hay que borrar el volumen con `docker compose down -v`, lo que elimina los datos.
+La clave queda guardada en el volumen al crearlo. Para cambiarla hay que borrar el volumen, lo que elimina los datos.
 
-### Imagen de producción
+## Producción
 
 ```sh
 docker build -t importador:prod .
