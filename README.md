@@ -22,6 +22,7 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 - Se rechaza una fila que no tenga 4 columnas, o cuyo `origen` esté vacío o supere los 20 caracteres.
 - Un RUT válido tiene 7 u 8 dígitos más el DV.
 - Si una fila tiene varios errores, `rechazos.csv` los informa todos juntos.
+- Una fila con errores o duplicada se rechaza y la carga sigue. Ante un error ajeno a la fila, como perder la conexión con la base, no se inserta nada ni se escribe `rechazos.csv`: hay que volver a ejecutar.
 - Las migraciones de `db/migrations/` son la fuente de verdad. `db/sp_calcula_horas_dia.sql` es un consolidado por conveniencia.
 
 ## Comandos
