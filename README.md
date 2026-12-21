@@ -84,6 +84,16 @@ Con la migración 03 cargada, mide lecturas y tiempo. Ejecutar antes y después 
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/benchmark.sql'
 ```
 
+Resultado con 292.021 marcaciones, empresa 3 (200 trabajadores, turno diurno) el 2026-09-14, datos en caché y dos corridas por lado, en un equipo local:
+
+| Métrica | Sin índices | Con índices |
+|---|---|---|
+| Tiempo total | 97 a 105 ms | 3 a 4 ms |
+| Lecturas lógicas en `Marcacion` | 1.348 | 671 |
+| Lecturas lógicas en `TrabajadorTurno` | 364 | 3 |
+
+El plan estimado usa `Index Seek` en ambas tablas.
+
 ## Correcciones al SP
 
 En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
@@ -94,6 +104,7 @@ En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
 3. **Retornos `NULL`:** `HorasTrabajadas` y `AtrasoMin` devolvían `NULL` cuando faltaban marcaciones. Con `ISNULL(..., 0)` devuelven 0, como pide el contrato.
 4. **Uso de índices:** `CONVERT` sobre `FechaHora` impedía buscar por índice. La columna ahora se compara sin funciones.
 5. **Atraso:** llegar antes daba minutos negativos y ahora da 0. Se calcula con fecha y hora, así que sirve aunque se llegue pasada la medianoche.
+6. **Índices:** `Marcacion` solo tenía la clave primaria y se recorría completa. `06-indices.sql` crea un índice por `(TrabajadorId, FechaHora, Tipo)`, que además es `UNIQUE` para impedir marcaciones duplicadas, y otro por `TrabajadorTurno.Fecha`.
 
 ## Uso de IA
 
