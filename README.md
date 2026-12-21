@@ -133,13 +133,14 @@ Por conveniencia, `db/sp_calcula_horas_dia.sql` reúne el procedimiento corregid
 4. **Uso de índices:** `CONVERT` sobre `FechaHora` impedía buscar por índice. La columna ahora se compara sin funciones.
 5. **Atraso:** llegar antes daba minutos negativos y ahora da 0. Se calcula con fecha y hora, así que sirve aunque se llegue pasada la medianoche.
 6. **Índices:** `Marcacion` solo tenía la clave primaria y se recorría completa. `06-indices.sql` crea un índice por `(TrabajadorId, FechaHora, Tipo)`, que además es `UNIQUE` para impedir marcaciones duplicadas, y otro por `TrabajadorTurno.Fecha`.
+7. **Legibilidad:** la consulta era difícil de seguir en un solo bloque. Ahora el turno del día y las marcaciones van separados con `WITH`.
 
 ## Uso de IA
 
 - **Herramienta:** Claude Code.
-- **Instrucciones que me sirvieron:** ejecutar mi plan para crear los modelos, crear los tests, ayudarme a revisar los bugs del procedimiento y separarlo con `WITH` para que se lea con más claridad.
+- **Instrucciones que me sirvieron:** ejecutar mi plan para crear los modelos, crear los tests y ayudarme a revisar los bugs del procedimiento.
 - **Propuesta que descarté:** añadir `init.sql` al `docker-compose.yml`, porque la configuración debe servir también en producción, donde la base va fuera de Docker.
-- **Qué verifiqué a mano:** el procedimiento, el código y los tests (faltaban casos y pedí agregarlos).
+- **Qué revisé y cambié a mano:** el procedimiento (lo separé con `WITH` para que se lea con más claridad), el código y los tests (faltaban casos y pedí agregarlos).
 - **Horas reales:** unas 4, trabajando con calma.
 
 ## Pruebas
