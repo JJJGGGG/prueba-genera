@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Importador.Models;
 using Importador.Services;
-using Microsoft.EntityFrameworkCore;
 
 namespace Importador.Utils;
 
@@ -43,9 +42,9 @@ public static partial class Validators
 
     // Busca al trabajador por RUT y devuelve los motivos por los que no puede marcar.
     public static async Task<(Trabajador? Trabajador, List<string> Motivos)> ValidateTrabajadorAsync(
-        PruebaGeneraContext db, string rut)
+        ITrabajadorRepository trabajadores, string rut)
     {
-        var trabajador = await db.Trabajadores.AsNoTracking().SingleOrDefaultAsync(t => t.Rut == rut);
+        var trabajador = await trabajadores.BuscarPorRutAsync(rut);
         var motivos = new List<string>();
 
         if (trabajador is null)

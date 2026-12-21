@@ -5,7 +5,7 @@ using Importador.Utils;
 
 namespace Importador.Services;
 
-public class MarkerFactory(PruebaGeneraContext db)
+public class MarkerFactory(ITrabajadorRepository trabajadores) : IMarkerFactory
 {
     // Revisa todos los campos antes de rechazar, para informar todos los motivos juntos.
     public async Task<Marcacion> FromCSVMarkerDtoAsync(CSVMarkerDto dto)
@@ -20,7 +20,7 @@ public class MarkerFactory(PruebaGeneraContext db)
         }
         else
         {
-            (trabajador, var motivosTrabajador) = await Validators.ValidateTrabajadorAsync(db, rut);
+            (trabajador, var motivosTrabajador) = await Validators.ValidateTrabajadorAsync(trabajadores, rut);
             motivos.AddRange(motivosTrabajador);
         }
 
