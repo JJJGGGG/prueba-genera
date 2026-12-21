@@ -12,35 +12,46 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
+    -- Paso 1: una fila por trabajador con turno ese día, con su entrada y salida.
+    WITH Jornada AS (
+        SELECT
+            t.TrabajadorId,
+            t.Rut,
+            t.Nombre,
+            tu.Nombre AS Turno,
+            tu.HoraEntrada,
+            MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS Entrada,
+            MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) AS Salida
+        FROM dbo.Trabajador t
+        INNER JOIN dbo.TrabajadorTurno tt ON tt.TrabajadorId = t.TrabajadorId AND tt.Fecha = @Fecha
+        INNER JOIN dbo.Turno tu           ON tu.TurnoId = tt.TurnoId
+        -- Corrección 1: el filtro sobre Marcacion estaba en el WHERE y eliminaba a los ausentes; pasa al ON.
+        -- Corrección 2: se filtraba todo por @Fecha; en turnos que cruzan medianoche la salida es del día siguiente.
+        LEFT  JOIN dbo.Marcacion m        ON m.TrabajadorId = t.TrabajadorId
+            AND (   (m.Tipo = 'E' AND CONVERT(VARCHAR(10), m.FechaHora, 112) = CONVERT(VARCHAR(10), @Fecha, 112))
+                 OR (m.Tipo = 'S' AND CONVERT(VARCHAR(10), m.FechaHora, 112)
+                                    = CONVERT(VARCHAR(10), DATEADD(DAY, CAST(tu.CruzaMedianoche AS INT), @Fecha), 112)))
+        WHERE t.EmpresaId = @EmpresaId
+          AND t.Activo = 1
+        GROUP BY t.TrabajadorId, t.Rut, t.Nombre, tu.Nombre, tu.HoraEntrada
+    )
+    -- Paso 2: valores calculados a partir de la jornada.
     SELECT
-        t.TrabajadorId,
-        t.Rut,
-        t.Nombre,
-        tu.Nombre AS Turno,
-        MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS Entrada,
-        MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) AS Salida,
+        TrabajadorId,
+        Rut,
+        Nombre,
+        Turno,
+        Entrada,
+        Salida,
         -- Corrección 3: devolvía NULL en los retornos numéricos; el contrato pide 0.
-        CAST(ISNULL(DATEDIFF(MINUTE,
-                      MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END),
-                      MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END)) / 60.0, 0) AS DECIMAL(5,2)) AS HorasTrabajadas,
-        ISNULL(DATEDIFF(MINUTE, tu.HoraEntrada, CAST(MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS TIME)), 0) AS AtrasoMin,
+        CAST(ISNULL(DATEDIFF(MINUTE, Entrada, Salida) / 60.0, 0) AS DECIMAL(5,2)) AS HorasTrabajadas,
+        ISNULL(DATEDIFF(MINUTE, HoraEntrada, CAST(Entrada AS TIME)), 0) AS AtrasoMin,
         CASE
-            WHEN MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) IS NULL THEN 'Ausente'
-            WHEN MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) IS NULL THEN 'Sin salida'
+            WHEN Entrada IS NULL THEN 'Ausente'
+            WHEN Salida IS NULL THEN 'Sin salida'
             ELSE 'Completo'
         END AS Estado
-    FROM dbo.Trabajador t
-    INNER JOIN dbo.TrabajadorTurno tt ON tt.TrabajadorId = t.TrabajadorId AND tt.Fecha = @Fecha
-    INNER JOIN dbo.Turno tu           ON tu.TurnoId = tt.TurnoId
-    -- Corrección 1: el filtro sobre Marcacion estaba en el WHERE y eliminaba a los ausentes; pasa al ON.
-    -- Corrección 2: se filtraba todo por @Fecha; en turnos que cruzan medianoche la salida es del día siguiente.
-    LEFT  JOIN dbo.Marcacion m        ON m.TrabajadorId = t.TrabajadorId
-        AND (   (m.Tipo = 'E' AND CONVERT(VARCHAR(10), m.FechaHora, 112) = CONVERT(VARCHAR(10), @Fecha, 112))
-             OR (m.Tipo = 'S' AND CONVERT(VARCHAR(10), m.FechaHora, 112)
-                                = CONVERT(VARCHAR(10), DATEADD(DAY, CAST(tu.CruzaMedianoche AS INT), @Fecha), 112)))
-    WHERE t.EmpresaId = @EmpresaId
-      AND t.Activo = 1
-    GROUP BY t.TrabajadorId, t.Rut, t.Nombre, tu.Nombre, tu.HoraEntrada
-    ORDER BY t.Nombre;
+    FROM Jornada
+    ORDER BY Nombre;
 END
 GO
