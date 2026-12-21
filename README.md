@@ -73,6 +73,13 @@ docker run --rm importador:prod
 
 La base de datos de producción va fuera de Docker. La cadena de conexión se entrega en la variable `ConnectionStrings__Default`.
 
+## Correcciones al SP
+
+En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
+
+1. **Ausentes:** el filtro sobre `Marcacion` estaba en el `WHERE` y eliminaba a quienes no tenían marcaciones. Ahora va en el `ON` del `LEFT JOIN`.
+2. **Turnos que cruzan medianoche:** todas las marcaciones se filtraban por la fecha consultada. Ahora las entradas se filtran por esa fecha y las salidas de esos turnos por el día siguiente.
+
 ## Uso de IA
 
 ## Pruebas
