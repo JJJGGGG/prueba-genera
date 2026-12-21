@@ -1,0 +1,60 @@
+# Prueba técnica Genera: Control de Asistencia
+
+## Descripción
+
+Solución a la prueba técnica de desarrollador/a .NET: corregir un procedimiento almacenado de control de asistencia y construir en .NET 8 una carga de marcaciones desde CSV. Los datos son ficticios y están en `kit/`.
+
+Estado actual: está el entorno (SQL Server y la app de consola en Docker) con un punto de entrada vacío. Faltan el procedimiento corregido y el importador.
+
+## Requisitos
+
+- Docker con Docker Compose.
+
+No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
+
+## Supuestos
+
+- No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
+
+## Comandos
+
+Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
+
+| Qué hace | Comando |
+|---|---|
+| Levantar SQL Server | `docker compose up -d` |
+| Ejecutar la app una vez | `docker compose run --rm app` |
+| Reconstruir la imagen tras cambiar el `Dockerfile` | `docker compose build app` |
+| Detener, conservando los datos | `docker compose down` |
+| Detener y borrar la base | `docker compose down -v` |
+
+## Setup
+
+1. Crear el archivo de entorno y escribir una clave en `MSSQL_SA_PASSWORD` (8 o más caracteres, con mayúsculas, minúsculas y números; sin `;`, `$` ni comillas):
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Con SQL Server levantado (`docker compose up -d`), crear la base `PruebaGenera` en compatibilidad 130. Se hace una vez, y de nuevo solo si se borra el volumen:
+
+   ```sh
+   docker compose exec -T sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$MSSQL_SA_PASSWORD"' < db/init.sql
+   ```
+
+La clave queda guardada en el volumen al crearlo. Para cambiarla hay que borrar el volumen, lo que elimina los datos.
+
+## Producción
+
+```sh
+docker build -t importador:prod .
+docker run --rm importador:prod
+```
+
+La base de datos de producción va fuera de Docker. La cadena de conexión se entrega en la variable `ConnectionStrings__Default`.
+
+## Uso de IA
+
+## Pruebas
+
+Aún no hay pruebas unitarias.
