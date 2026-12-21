@@ -42,6 +42,19 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
    docker compose exec -T sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$MSSQL_SA_PASSWORD"' < db/init.sql
    ```
 
+3. Ejecutar las migraciones de `db/` en orden, una sola vez cada una:
+
+   ```sh
+   # Tablas y datos. OJO: borra y recrea las tablas.
+   docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/01-esquema-y-datos.sql'
+
+   # Procedimiento original
+   docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/02-sp_calcula_horas_dia.sql'
+
+   # Opcional: unas 292.000 marcaciones para medir rendimiento. Falla si se repite.
+   docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/03-opcional-volumen.sql'
+   ```
+
 La clave queda guardada en el volumen al crearlo. Para cambiarla hay que borrar el volumen, lo que elimina los datos.
 
 ## Producción
