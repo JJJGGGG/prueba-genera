@@ -18,9 +18,11 @@ services:
       start_period: 30s
 
   app:
-    build: .
+    build:
+      context: .
+      target: dev
     environment:
-      ConnectionStrings__Default: "Server=sqlserver;Database=PruebaGenera;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ConnectionStrings__Default: ${ConnectionStrings__Default:?define ConnectionStrings__Default en .env}
       # bin/ y obj/ quedan dentro del contenedor y no en la carpeta montada.
       ArtifactsPath: /tmp/artifacts
     volumes:

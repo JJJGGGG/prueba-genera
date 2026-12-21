@@ -1,1 +1,5 @@
+# Solo entra app/ al contexto de build; .env queda fuera.
 *
+!app/
+**/bin
+**/obj
