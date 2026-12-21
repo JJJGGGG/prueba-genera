@@ -62,6 +62,9 @@ docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U
 
 # Correcciones del procedimiento. Se puede repetir.
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/04-sp_calcula_horas_dia-correcciones.sql'
+
+# Índices
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/06-indices.sql'
 ```
 
 ## Producción
@@ -72,6 +75,14 @@ docker run --rm importador:prod
 ```
 
 La base de datos de producción va fuera de Docker. La cadena de conexión se entrega en la variable `ConnectionStrings__Default`.
+
+## Rendimiento
+
+Con la migración 03 cargada, mide lecturas y tiempo. Ejecutar antes y después de la 06:
+
+```sh
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/benchmark.sql'
+```
 
 ## Correcciones al SP
 
