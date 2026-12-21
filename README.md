@@ -4,7 +4,7 @@
 
 Solución a la prueba técnica de desarrollador/a .NET: corregir un procedimiento almacenado de control de asistencia y construir en .NET 8 una carga de marcaciones desde CSV. Los datos son ficticios y están en `kit/`.
 
-Estado actual: está el entorno (SQL Server y la app de consola en Docker) con un punto de entrada vacío. Faltan el procedimiento corregido y el importador.
+Estado actual: están el procedimiento corregido y el importador. Faltan las pruebas unitarias en C#.
 
 ## Requisitos
 
@@ -18,6 +18,10 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 - El enunciado admite Docker como entorno, así que la solución se ejecuta solo con Docker.
 - Las marcaciones de un turno se aceptan desde 1 hora antes de su inicio hasta 1 hora después de su fin. Ambos márgenes se cambian con los parámetros `@GraciaEntradaMin` y `@GraciaSalidaMin` (en minutos). Una marcación fuera de ese rango no se considera.
 - Una salida sin entrada queda como `Ausente`.
+- El importador acepta `tipo` y el DV `k` en minúscula, y los guarda en mayúscula.
+- Se rechaza una fila que no tenga 4 columnas, o cuyo `origen` esté vacío o supere los 20 caracteres.
+- Un RUT válido tiene 7 u 8 dígitos más el DV.
+- Si una fila tiene varios errores, `rechazos.csv` los informa todos juntos.
 - Las migraciones de `db/migrations/` son la fuente de verdad. `db/sp_calcula_horas_dia.sql` es un consolidado por conveniencia.
 
 ## Comandos
@@ -69,12 +73,32 @@ docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/migrations/06-indices.sql'
 ```
 
+## Importador
+
+Requiere la base creada y las migraciones `01` y `06`. El índice único de la `06` es el que detecta los duplicados.
+
+```sh
+docker compose run --rm app
+```
+
+Lee `app/Assets/marcaciones.csv`, escribe `rechazos.csv` en la misma carpeta y muestra cuántas filas se leyeron, aceptaron y rechazaron. Para otro archivo, que debe estar dentro de `app/`:
+
+```sh
+docker compose run --rm app dotnet run -- Assets/otro.csv
+```
+
+## Limitaciones
+
+- Las marcaciones se guardan fila por fila. Es más lento por la latencia hacia la base, pero garantiza lo que pide el enunciado: una sola transacción y que las filas rechazadas no detengan la carga.
+
 ## Producción
 
 ```sh
 docker build -t importador:prod .
-docker run --rm importador:prod
+docker run --rm --user "$(id -u)" -e ConnectionStrings__Default -v "$PWD/datos:/datos" importador:prod /datos/marcaciones.csv
 ```
+
+La carpeta `datos/` es la que contiene el CSV y donde se escribe `rechazos.csv`.
 
 La base de datos de producción va fuera de Docker. La cadena de conexión se entrega en la variable `ConnectionStrings__Default`.
 
