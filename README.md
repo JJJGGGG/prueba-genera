@@ -96,7 +96,7 @@ El plan estimado usa `Index Seek` en ambas tablas.
 
 ## Correcciones al SP
 
-En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
+El archivo de entrega es `db/sp_calcula_horas_dia.sql`: el procedimiento corregido con sus índices, para ejecutar después de `01-esquema-y-datos.sql`. Las migraciones `04` y `06` muestran los mismos cambios por separado.
 
 1. **Ausentes:** el filtro sobre `Marcacion` estaba en el `WHERE` y eliminaba a quienes no tenían marcaciones. Ahora va en el `ON` del `LEFT JOIN`.
    La razón: el `LEFT JOIN` solo da `NULL` cuando no hay filas que cumplan el `ON`. Como hay filas y se hace el join antes del `WHERE`, el `WHERE` ve que no hay ningún `NULL` y descarta todo.
