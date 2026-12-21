@@ -7,7 +7,7 @@ Enunciado: PDF en la raíz (local, no se sube). Datos y scripts de partida: `kit
 - Antes de cada commit: `docker compose config -q`.
 - No hay dotnet en el equipo: todo compila y corre en contenedores.
 - `docker compose up -d`, `docker compose run --rm app` y `docker build -t importador:prod .` los ejecuta el usuario; dar el comando y esperar el resultado.
-- Pruebas del procedimiento: `db/tests/test_sp_calcula_horas_dia.sql` (comando en el README). Todavía no hay pruebas unitarias en C#.
+- Pruebas del procedimiento: `db/tests/test_sp_calcula_horas_dia.sql` (comando en el README). Pruebas unitarias en C#: `docker compose run --rm tests` (lo ejecuta el usuario).
 
 ## Decisiones tomadas
 

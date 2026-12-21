@@ -4,7 +4,7 @@
 
 Solución a la prueba técnica de desarrollador/a .NET: corregir un procedimiento almacenado de control de asistencia y construir en .NET 8 una carga de marcaciones desde CSV. Los datos son ficticios y están en `kit/`.
 
-Estado actual: están el procedimiento corregido y el importador. Faltan las pruebas unitarias en C#.
+Estado actual: están el procedimiento corregido y el importador.
 
 ## Requisitos
 
@@ -32,6 +32,7 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
 |---|---|
 | Levantar SQL Server | `docker compose up -d` |
 | Ejecutar la app una vez | `docker compose run --rm app` |
+| Ejecutar las pruebas unitarias en C# | `docker compose run --rm tests` |
 | Reconstruir la imagen tras cambiar el `Dockerfile` | `docker compose build app` |
 | Detener, conservando los datos | `docker compose down` |
 | Detener y borrar la base | `docker compose down -v` |
@@ -142,4 +143,8 @@ Pruebas SQL del procedimiento (requieren las migraciones). Cada una carga sus pr
 docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -W -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/tests/test_sp_calcula_horas_dia.sql'
 ```
 
-Aún no hay pruebas unitarias en C#.
+Pruebas unitarias en C# (xUnit y Moq, en `tests/`). No usan la base de datos:
+
+```sh
+docker compose run --rm tests
+```
