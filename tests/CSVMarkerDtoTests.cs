@@ -13,6 +13,6 @@ public class CSVMarkerDtoTests
 
         Assert.Equal(7, error.Linea);
         Assert.Equal("12345678-5", error.Rut);
-        Assert.Equal(["La fila no tiene 4 columnas"], error.Motivos);
+        Assert.Equal(new[] { "La fila no tiene 4 columnas" }, error.Motivos);
     }
 }

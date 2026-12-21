@@ -68,7 +68,7 @@ public class ValidatorsTests
     {
         var (_, motivos) = await Validar(null);
 
-        Assert.Equal(["Trabajador no existe"], motivos);
+        Assert.Equal(new[] { "Trabajador no existe" }, motivos);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class ValidatorsTests
     {
         var (_, motivos) = await Validar(Trabajador(activo: false, empresaId: 1));
 
-        Assert.Equal(["Trabajador inactivo"], motivos);
+        Assert.Equal(new[] { "Trabajador inactivo" }, motivos);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class ValidatorsTests
     {
         var (_, motivos) = await Validar(Trabajador(activo: true, empresaId: 2));
 
-        Assert.Equal(["Trabajador de otra empresa"], motivos);
+        Assert.Equal(new[] { "Trabajador de otra empresa" }, motivos);
     }
 
     private static Trabajador Trabajador(bool activo, int empresaId) => new()

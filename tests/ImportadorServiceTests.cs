@@ -28,9 +28,9 @@ public class ImportadorServiceTests
 
         Assert.Equal(4, resultado.Leidas);   // sin el encabezado ni la línea vacía
         Assert.Equal(1, resultado.Aceptadas);
-        Assert.Equal([3, 4, 6], resultado.Rechazos.Select(r => r.Linea));
+        Assert.Equal(new[] { 3, 4, 6 }, resultado.Rechazos.Select(r => r.Linea));
         Assert.Equal(
-            ["Tipo inválido", "Marcación duplicada", "La fila no tiene 4 columnas"],
+            new[] { "Tipo inválido", "Marcación duplicada", "La fila no tiene 4 columnas" },
             resultado.Rechazos.Select(r => r.Message));
         _store.Verify(s => s.IniciarAsync(), Times.Once);
         _store.Verify(s => s.ConfirmarAsync(), Times.Once);
