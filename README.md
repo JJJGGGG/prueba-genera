@@ -12,6 +12,10 @@ Estado actual: está el entorno (SQL Server y la app de consola en Docker) con u
 
 No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 
+## Supuestos
+
+- No puedo usar SQL Server 2016, así que uso SQL Server 2022 con compatibilidad 130.
+
 ## Levantar localmente
 
 1. Crear el archivo de entorno y escribir una clave en `MSSQL_SA_PASSWORD` (8 o más caracteres, con mayúsculas, minúsculas y números; sin `;`, `$` ni comillas):
