@@ -19,10 +19,11 @@ BEGIN
         tu.Nombre AS Turno,
         MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS Entrada,
         MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) AS Salida,
-        CAST(DATEDIFF(MINUTE,
+        -- Corrección 3: devolvía NULL en los retornos numéricos; el contrato pide 0.
+        CAST(ISNULL(DATEDIFF(MINUTE,
                       MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END),
-                      MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END)) / 60.0 AS DECIMAL(5,2)) AS HorasTrabajadas,
-        DATEDIFF(MINUTE, tu.HoraEntrada, CAST(MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS TIME)) AS AtrasoMin,
+                      MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END)) / 60.0, 0) AS DECIMAL(5,2)) AS HorasTrabajadas,
+        ISNULL(DATEDIFF(MINUTE, tu.HoraEntrada, CAST(MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) AS TIME)), 0) AS AtrasoMin,
         CASE
             WHEN MIN(CASE WHEN m.Tipo = 'E' THEN m.FechaHora END) IS NULL THEN 'Ausente'
             WHEN MAX(CASE WHEN m.Tipo = 'S' THEN m.FechaHora END) IS NULL THEN 'Sin salida'

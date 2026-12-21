@@ -80,6 +80,7 @@ En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
 1. **Ausentes:** el filtro sobre `Marcacion` estaba en el `WHERE` y eliminaba a quienes no tenían marcaciones. Ahora va en el `ON` del `LEFT JOIN`.
    La razón: el `LEFT JOIN` solo da `NULL` cuando no hay filas que cumplan el `ON`. Como hay filas y se hace el join antes del `WHERE`, el `WHERE` ve que no hay ningún `NULL` y descarta todo.
 2. **Turnos que cruzan medianoche:** todas las marcaciones se filtraban por la fecha consultada. Ahora las entradas se filtran por esa fecha y las salidas de esos turnos por el día siguiente.
+3. **Retornos `NULL`:** `HorasTrabajadas` y `AtrasoMin` devolvían `NULL` cuando faltaban marcaciones. Con `ISNULL(..., 0)` devuelven 0, como pide el contrato.
 
 ## Uso de IA
 
