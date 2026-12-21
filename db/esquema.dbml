@@ -1,0 +1,40 @@
+// Esquema que deja 01-esquema-y-datos.sql. Para verlo: pegar en https://dbdiagram.io
+
+Table Empresa {
+  EmpresaId int [pk]
+  Nombre nvarchar(100) [not null]
+}
+
+Table Turno {
+  TurnoId int [pk]
+  Nombre nvarchar(50) [not null]
+  HoraEntrada time(0) [not null]
+  HoraSalida time(0) [not null]
+  CruzaMedianoche bit [not null, note: '1 = la salida ocurre el día siguiente']
+}
+
+Table Trabajador {
+  TrabajadorId int [pk]
+  EmpresaId int [not null, ref: > Empresa.EmpresaId]
+  Rut varchar(12) [not null, unique, note: 'sin puntos, con guion, DV en mayúscula']
+  Nombre nvarchar(100) [not null]
+  Activo bit [not null]
+}
+
+Table TrabajadorTurno {
+  TrabajadorId int [not null, ref: > Trabajador.TrabajadorId]
+  Fecha date [not null]
+  TurnoId int [not null, ref: > Turno.TurnoId]
+
+  indexes {
+    (TrabajadorId, Fecha) [pk]
+  }
+}
+
+Table Marcacion {
+  MarcacionId bigint [pk, increment]
+  TrabajadorId int [not null, ref: > Trabajador.TrabajadorId]
+  FechaHora datetime2(0) [not null]
+  Tipo char(1) [not null, note: 'E = entrada, S = salida']
+  Origen varchar(20) [not null]
+}

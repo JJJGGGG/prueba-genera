@@ -9,6 +9,8 @@ services:
       - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
+      # Scripts SQL, para ejecutarlos con sqlcmd -i.
+      - ./db:/db:ro
     healthcheck:
       # $$ evita que Compose sustituya la variable: la resuelve el shell del contenedor.
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
