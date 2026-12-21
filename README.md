@@ -86,4 +86,10 @@ En `db/migrations/04-sp_calcula_horas_dia-correcciones.sql`.
 
 ## Pruebas
 
-Aún no hay pruebas unitarias.
+Pruebas SQL del procedimiento (requieren las migraciones). Cada una carga sus propios datos en una transacción que se revierte, así que la base queda igual:
+
+```sh
+docker compose exec sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -I -W -U sa -P "$MSSQL_SA_PASSWORD" -d PruebaGenera -i /db/tests/test_sp_calcula_horas_dia.sql'
+```
+
+Aún no hay pruebas unitarias en C#.
