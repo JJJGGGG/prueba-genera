@@ -22,8 +22,10 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
 
 | Qué hace | Comando |
 |---|---|
-| Levantar (la app se vuelve a ejecutar al guardar cambios en `app/`) | `docker compose up --build` |
-| Ver la salida de la app | `docker compose logs -f app` |
+| Levantar SQL Server | `docker compose up -d` |
+| Ejecutar la app una vez | `docker compose run --rm app` |
+| Ejecutar de nuevo al guardar cambios en `app/` | `docker compose run --rm app dotnet watch run` |
+| Reconstruir la imagen tras cambiar el `Dockerfile` | `docker compose build app` |
 | Detener, conservando los datos | `docker compose down` |
 | Detener y borrar la base | `docker compose down -v` |
 
@@ -35,7 +37,7 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
    cp .env.example .env
    ```
 
-2. Con los contenedores levantados, crear la base `PruebaGenera` en compatibilidad 130. Se hace una vez, y de nuevo solo si se borra el volumen:
+2. Con SQL Server levantado (`docker compose up -d`), crear la base `PruebaGenera` en compatibilidad 130. Se hace una vez, y de nuevo solo si se borra el volumen:
 
    ```sh
    docker compose exec -T sqlserver bash -c '/opt/mssql-tools18/bin/sqlcmd -C -b -U sa -P "$MSSQL_SA_PASSWORD"' < db/init.sql

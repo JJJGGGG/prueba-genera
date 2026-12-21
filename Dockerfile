@@ -1,7 +1,7 @@
-# Desarrollo: SDK con watch. El código llega por el volumen de docker-compose.yml.
+# Desarrollo: SDK, una ejecución por contenedor. El código llega por el volumen de docker-compose.yml.
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS dev
 WORKDIR /app
-CMD ["dotnet", "watch", "--non-interactive", "run"]
+CMD ["dotnet", "run"]
 
 # Paso intermedio: compila la app para prod.
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build

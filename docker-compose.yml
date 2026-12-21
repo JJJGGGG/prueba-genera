@@ -18,6 +18,8 @@ services:
       start_period: 30s
 
   app:
+    # Con perfil, `docker compose up` no lo levanta: se ejecuta con `docker compose run`.
+    profiles: [app]
     build:
       context: .
       target: dev
@@ -27,9 +29,11 @@ services:
       ArtifactsPath: /tmp/artifacts
     volumes:
       - ./app:/app
+      - build-artifacts:/tmp/artifacts
     depends_on:
       sqlserver:
         condition: service_healthy
 
 volumes:
   sqlserver-data:
+  build-artifacts:
