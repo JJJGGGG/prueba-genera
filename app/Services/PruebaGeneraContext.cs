@@ -1,6 +1,7 @@
+using Importador.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Importador.Models;
+namespace Importador.Services;
 
 // El esquema lo crean los scripts de db/migrations: aquí solo se mapea, no se usan migraciones de EF.
 public class PruebaGeneraContext(DbContextOptions<PruebaGeneraContext> options) : DbContext(options)
