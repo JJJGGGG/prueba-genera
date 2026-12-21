@@ -37,6 +37,34 @@ public class ImportadorServiceTests
     }
 
     [Fact]
+    public async Task TodoAceptado_NoHayRechazos()
+    {
+        _factory.Setup(f => f.FromCSVMarkerDtoAsync(It.IsAny<CSVMarkerDto>())).ReturnsAsync(Marcacion());
+        _store.Setup(s => s.GuardarAsync(It.IsAny<Marcacion>())).ReturnsAsync(true);
+
+        var resultado = await Importar("encabezado", "a;b;c;d", "a;b;c;d");
+
+        Assert.Equal(2, resultado.Leidas);
+        Assert.Equal(2, resultado.Aceptadas);
+        Assert.Empty(resultado.Rechazos);
+        _store.Verify(s => s.ConfirmarAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task TodoRechazado_NoGuardaNada()
+    {
+        _factory.Setup(f => f.FromCSVMarkerDtoAsync(It.IsAny<CSVMarkerDto>()))
+            .ThrowsAsync(new MarcacionException(2, "rut", "fecha", "E", "APP", ["Tipo inválido"]));
+
+        var resultado = await Importar("encabezado", "a;b;c;d", "a;b;c;d");
+
+        Assert.Equal(2, resultado.Leidas);
+        Assert.Equal(0, resultado.Aceptadas);
+        Assert.Equal(2, resultado.Rechazos.Count);
+        _store.Verify(s => s.GuardarAsync(It.IsAny<Marcacion>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ErrorInesperado_NoConfirmaLaCarga()
     {
         _factory.Setup(f => f.FromCSVMarkerDtoAsync(It.IsAny<CSVMarkerDto>())).ReturnsAsync(Marcacion());

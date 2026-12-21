@@ -20,6 +20,13 @@ public class ValidatorsTests
     [InlineData("123456785")]      // sin guion
     [InlineData("123456-0")]       // muy corto
     [InlineData("")]
+    [InlineData("ABCDEFGH-5")]     // letras
+    [InlineData("1234567A-5")]     // letra al final del número
+    [InlineData("12A45678-5")]     // letra en medio
+    [InlineData("K2345678-5")]     // K fuera del DV
+    [InlineData("12345678-A")]     // DV con otra letra
+    [InlineData("09876543-3")]     // cero a la izquierda, con DV correcto
+    [InlineData("00000000-0")]
     public void ValidateRut_RechazaRutInvalido(string rut) => Assert.False(Validators.ValidateRut(rut));
 
     [Fact]
@@ -34,6 +41,13 @@ public class ValidatorsTests
     [InlineData("2026-02-30 08:00:00")]   // día que no existe
     [InlineData("16-09-2026 08:00:00")]   // otro formato
     [InlineData("2026-09-16")]            // sin hora
+    [InlineData("")]
+    [InlineData("fecha")]                 // solo letras
+    [InlineData("abcd-ef-gh ij:kl:mn")]   // letras con la forma de una fecha
+    [InlineData("2026-SEP-16 08:00:00")]  // mes en letras
+    [InlineData("2026-0a-16 08:00:00")]   // letra dentro de la fecha
+    [InlineData("2026-09-16 08:00:0O")]   // letra O en vez de cero
+    [InlineData("2026-09-16 08:00:00a")]  // letra al final
     public void TryParseFechaHora_RechazaFechaInvalida(string texto) =>
         Assert.False(Validators.TryParseFechaHora(texto, out _));
 

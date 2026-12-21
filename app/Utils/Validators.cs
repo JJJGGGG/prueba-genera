@@ -9,7 +9,7 @@ public static partial class Validators
 {
     private const int EmpresaId = 1;
 
-    [GeneratedRegex("^[0-9]{7,8}-[0-9K]$")]
+    [GeneratedRegex("^[1-9][0-9]{6,7}-[0-9K]$")]
     private static partial Regex RutRegex();
 
     // Espera el RUT ya formateado.
