@@ -26,10 +26,10 @@ BEGIN
         (1, 1, '12345678-5', N'Ana Prueba', 1), (2, 1, '9876543-3', N'Bruno Prueba', 1);
 END
 GO
-CREATE PROCEDURE #comparar @Prueba NVARCHAR(100), @Ok BIT OUTPUT, @GraciaSalidaMin INT = 60 AS
+CREATE PROCEDURE #comparar @Prueba NVARCHAR(100), @Ok BIT OUTPUT, @GraciaSalidaMin INT = 60, @GraciaEntradaMin INT = 60 AS
 BEGIN
     INSERT #Real EXEC dbo.sp_calcula_horas_dia @EmpresaId = 1, @Fecha = '2026-09-15',
-        @GraciaSalidaMin = @GraciaSalidaMin;
+        @GraciaSalidaMin = @GraciaSalidaMin, @GraciaEntradaMin = @GraciaEntradaMin;
 
     SET @Ok = 1;
     IF (SELECT COUNT(*) FROM #Real) <> (SELECT COUNT(*) FROM #Esperado)
@@ -311,6 +311,104 @@ INSERT #Esperado VALUES
 EXEC #comparar N'17. Turno diurno: sale después de medianoche, con margen de salida de 8 horas', @Ok OUTPUT, @GraciaSalidaMin = 480;
 ROLLBACK TRANSACTION;
 INSERT #Resultado VALUES (N'17. Turno diurno: sale después de medianoche, con margen de salida de 8 horas', @Ok);
+GO
+-- 18. Trabajador inactivo no aparece
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.Trabajador (TrabajadorId, EmpresaId, Rut, Nombre, Activo) VALUES (3, 1, '15678234-3', N'Carla Inactiva', 0);
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1), (3, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 17:00:00', 'S', 'TEST'),
+    (3, '2026-09-15 08:00:00', 'E', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-15 17:00:00', 9.00, 0, 'Completo');
+EXEC #comparar N'18. Trabajador inactivo no aparece', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'18. Trabajador inactivo no aparece', @Ok);
+GO
+-- 19. Trabajador de otra empresa no aparece
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.Empresa (EmpresaId, Nombre) VALUES (2, N'Otra Empresa');
+INSERT dbo.Trabajador (TrabajadorId, EmpresaId, Rut, Nombre, Activo) VALUES (4, 2, '11223344-K', N'Diego Externo', 1);
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1), (4, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 17:00:00', 'S', 'TEST'),
+    (4, '2026-09-15 08:00:00', 'E', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-15 17:00:00', 9.00, 0, 'Completo');
+EXEC #comparar N'19. Trabajador de otra empresa no aparece', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'19. Trabajador de otra empresa no aparece', @Ok);
+GO
+-- 20. Trabajador sin turno ese día no aparece
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 17:00:00', 'S', 'TEST'),
+    (2, '2026-09-15 08:00:00', 'E', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-15 17:00:00', 9.00, 0, 'Completo');
+EXEC #comparar N'20. Trabajador sin turno ese día no aparece', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'20. Trabajador sin turno ese día no aparece', @Ok);
+GO
+-- 21. Varias marcaciones: primera entrada y última salida
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 08:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 08:00:40', 'E', 'TEST'),
+    (1, '2026-09-15 16:00:00', 'S', 'TEST'),
+    (1, '2026-09-15 17:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 08:00:00', '2026-09-15 17:00:00', 9.00, 0, 'Completo');
+EXEC #comparar N'21. Varias marcaciones: primera entrada y última salida', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'21. Varias marcaciones: primera entrada y última salida', @Ok);
+GO
+-- 22. Marcaciones justo en el límite del margen
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 07:00:00', 'E', 'TEST'),
+    (1, '2026-09-15 18:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 07:00:00', '2026-09-15 18:00:00', 11.00, 0, 'Completo');
+EXEC #comparar N'22. Marcaciones justo en el límite del margen', @Ok OUTPUT;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'22. Marcaciones justo en el límite del margen', @Ok);
+GO
+-- 23. Margen de entrada de 2 horas
+DECLARE @Ok BIT;
+BEGIN TRANSACTION;
+EXEC #preparar;
+INSERT dbo.TrabajadorTurno (TrabajadorId, Fecha, TurnoId) VALUES
+    (1, '2026-09-15', 1);
+INSERT dbo.Marcacion (TrabajadorId, FechaHora, Tipo, Origen) VALUES
+    (1, '2026-09-15 06:30:00', 'E', 'TEST'),
+    (1, '2026-09-15 17:00:00', 'S', 'TEST');
+INSERT #Esperado VALUES
+    (1, '12345678-5', N'Ana Prueba', N'Diurno', '2026-09-15 06:30:00', '2026-09-15 17:00:00', 10.50, 0, 'Completo');
+EXEC #comparar N'23. Margen de entrada de 2 horas', @Ok OUTPUT, @GraciaEntradaMin = 120;
+ROLLBACK TRANSACTION;
+INSERT #Resultado VALUES (N'23. Margen de entrada de 2 horas', @Ok);
 GO
 SELECT CASE Ok WHEN 1 THEN 'OK' ELSE 'FALLA' END AS Resultado, Prueba FROM #Resultado ORDER BY Prueba;
 
