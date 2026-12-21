@@ -1,1 +1,2 @@
 uso linux y no puedo correr sql server 2016 en docker: usaré sql server con compatibilidad 130 que emula sql server 2016.
+Nadie llega adelantado el día anterior a un turno.

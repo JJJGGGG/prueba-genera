@@ -15,6 +15,7 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 ## Supuestos
 
 - No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
+- Nadie llega adelantado el día anterior a un turno.
 
 ## Comandos
 
