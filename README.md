@@ -24,7 +24,6 @@ Solo para desarrollo. La primera vez hay que hacer antes el paso 1 del setup.
 |---|---|
 | Levantar SQL Server | `docker compose up -d` |
 | Ejecutar la app una vez | `docker compose run --rm app` |
-| Ejecutar de nuevo al guardar cambios en `app/` | `docker compose run --rm app dotnet watch run` |
 | Reconstruir la imagen tras cambiar el `Dockerfile` | `docker compose build app` |
 | Detener, conservando los datos | `docker compose down` |
 | Detener y borrar la base | `docker compose down -v` |
