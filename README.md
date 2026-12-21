@@ -15,6 +15,7 @@ No hace falta instalar .NET ni SQL Server: ambos corren en contenedores.
 ## Supuestos
 
 - No puedo usar SQL Server 2016 en mi desktop Linux, así que uso SQL Server 2022 con compatibilidad 130.
+- El enunciado admite Docker como entorno, así que la solución se ejecuta solo con Docker.
 - Las marcaciones de un turno se aceptan desde 1 hora antes de su inicio hasta 1 hora después de su fin. Ambos márgenes se cambian con los parámetros `@GraciaEntradaMin` y `@GraciaSalidaMin` (en minutos). Una marcación fuera de ese rango no se considera.
 - Una salida sin entrada queda como `Ausente`.
 - Las migraciones de `db/migrations/` son la fuente de verdad. `db/sp_calcula_horas_dia.sql` es un consolidado por conveniencia.
