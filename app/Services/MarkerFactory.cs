@@ -2,14 +2,11 @@ using Importador.Dtos;
 using Importador.Exceptions;
 using Importador.Models;
 using Importador.Utils;
-using Microsoft.EntityFrameworkCore;
 
 namespace Importador.Services;
 
 public class MarkerFactory(PruebaGeneraContext db)
 {
-    private const int EmpresaId = 1;
-
     // Revisa todos los campos antes de rechazar, para informar todos los motivos juntos.
     public async Task<Marcacion> FromCSVMarkerDtoAsync(CSVMarkerDto dto)
     {
@@ -23,17 +20,8 @@ public class MarkerFactory(PruebaGeneraContext db)
         }
         else
         {
-            trabajador = await db.Trabajadores.AsNoTracking().SingleOrDefaultAsync(t => t.Rut == rut);
-
-            if (trabajador is null)
-            {
-                motivos.Add("Trabajador no existe");
-            }
-            else
-            {
-                if (!trabajador.Activo) motivos.Add("Trabajador inactivo");
-                if (trabajador.EmpresaId != EmpresaId) motivos.Add("Trabajador de otra empresa");
-            }
+            (trabajador, var motivosTrabajador) = await Validators.ValidateTrabajadorAsync(db, rut);
+            motivos.AddRange(motivosTrabajador);
         }
 
         if (!Validators.TryParseFechaHora(dto.FechaHora, out var fechaHora))

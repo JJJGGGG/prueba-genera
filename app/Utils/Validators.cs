@@ -1,10 +1,15 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Importador.Models;
+using Importador.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Importador.Utils;
 
 public static partial class Validators
 {
+    private const int EmpresaId = 1;
+
     [GeneratedRegex("^[0-9]{7,8}-[0-9K]$")]
     private static partial Regex RutRegex();
 
@@ -34,6 +39,26 @@ public static partial class Validators
         };
 
         return rut[^1] == digito;
+    }
+
+    // Busca al trabajador por RUT y devuelve los motivos por los que no puede marcar.
+    public static async Task<(Trabajador? Trabajador, List<string> Motivos)> ValidateTrabajadorAsync(
+        PruebaGeneraContext db, string rut)
+    {
+        var trabajador = await db.Trabajadores.AsNoTracking().SingleOrDefaultAsync(t => t.Rut == rut);
+        var motivos = new List<string>();
+
+        if (trabajador is null)
+        {
+            motivos.Add("Trabajador no existe");
+        }
+        else
+        {
+            if (!trabajador.Activo) motivos.Add("Trabajador inactivo");
+            if (trabajador.EmpresaId != EmpresaId) motivos.Add("Trabajador de otra empresa");
+        }
+
+        return (trabajador, motivos);
     }
 
     public static bool TryParseFechaHora(string texto, out DateTime fechaHora) =>
